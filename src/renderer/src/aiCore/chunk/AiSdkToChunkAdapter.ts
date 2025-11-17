@@ -24,7 +24,6 @@ const logger = loggerService.withContext('AiSdkToChunkAdapter')
  */
 export class AiSdkToChunkAdapter {
   toolCallHandler: ToolCallChunkHandler
-  private accumulate: boolean | undefined
   private isFirstChunk = true
   private enableWebSearch: boolean = false
   private onSessionUpdate?: (sessionId: string) => void
@@ -36,13 +35,15 @@ export class AiSdkToChunkAdapter {
   constructor(
     private onChunk: (chunk: Chunk) => void,
     mcpTools: MCPTool[] = [],
-    accumulate?: boolean,
+    // @deprecated accumulate parameter is kept for backward compatibility but no longer used.
+    // The adapter now always accumulates text internally since AI SDK always sends deltas
+    // and the UI expects accumulated text (it replaces block content).
+    _accumulate?: boolean,
     enableWebSearch?: boolean,
     onSessionUpdate?: (sessionId: string) => void,
     getSessionWasCleared?: () => boolean
   ) {
     this.toolCallHandler = new ToolCallChunkHandler(onChunk, mcpTools)
-    this.accumulate = accumulate
     this.enableWebSearch = enableWebSearch || false
     this.onSessionUpdate = onSessionUpdate
     this.getSessionWasCleared = getSessionWasCleared
@@ -173,18 +174,17 @@ export class AiSdkToChunkAdapter {
           finalText = processedText
         }
 
-        if (this.accumulate) {
-          final.text += finalText
-        } else {
-          final.text = finalText
-        }
+        // Always accumulate text internally since AI SDK always sends deltas
+        // The accumulate flag only controls whether we send accumulated or delta text to the UI
+        final.text += finalText
 
         // Only emit chunk if there's text to send
         if (finalText) {
           this.markFirstTokenIfNeeded()
           this.onChunk({
             type: ChunkType.TEXT_DELTA,
-            text: this.accumulate ? final.text : finalText
+            // Always send accumulated text to UI since it expects to replace block content
+            text: final.text
           })
         }
         break

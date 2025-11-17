@@ -14,6 +14,7 @@ import {
   isGPT51SeriesModel,
   isGrok4FastReasoningModel,
   isGrokReasoningModel,
+  isKimiReasoningModel,
   isOpenAIDeepResearchModel,
   isOpenAIModel,
   isOpenAIReasoningModel,
@@ -80,6 +81,7 @@ export function getReasoningEffort(assistant: Assistant, model: Model): Reasonin
         isGrokReasoningModel(model) ||
         isOpenAIReasoningModel(model) ||
         isQwenAlwaysThinkModel(model) ||
+        isKimiReasoningModel(model) ||
         model.id.includes('seed-oss') ||
         model.id.includes('minimax-m2')
       ) {
